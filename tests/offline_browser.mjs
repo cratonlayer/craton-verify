@@ -1,9 +1,9 @@
 // Run with Node 22+ and an installed Chromium, Chrome or Edge.
 import assert from "node:assert/strict";
 import { createPublicKey, verify as verifySignature } from "node:crypto";
-import { spawn, execFileSync } from "node:child_process";
+import { spawn, spawnSync, execFileSync } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -90,10 +90,21 @@ async function exercisePage() {
   get("sampleButton").click();
   const sample = await verify();
   const keys = JSON.parse(get("jwksInput").value);
-  keys.keys = [];
-  get("jwksInput").value = JSON.stringify(keys);
-  const rejected = await verify();
-  return { sample, rejected };
+  const key = keys.keys[0];
+  const uses = {
+    verification: { keys: [{ ...key, use: "sig", key_ops: ["verify"], alg: "EdDSA" }] },
+    missing: { keys: [] },
+    ambiguous: { keys: [key, { ...key }] },
+    encryption: { keys: [{ ...key, use: "enc" }] },
+    signingOnly: { keys: [{ ...key, key_ops: ["sign"] }] },
+    otherAlgorithm: { keys: [{ ...key, alg: "ES256" }] },
+  };
+  const reports = {};
+  for (const [name, jwks] of Object.entries(uses)) {
+    get("jwksInput").value = JSON.stringify(jwks);
+    reports[name] = await verify();
+  }
+  return { sample, reports, inputs: uses, receipt: JSON.parse(get("receiptInput").value) };
 }
 
 const browser = spawn(executable, [
@@ -116,7 +127,7 @@ try {
     } catch (error) {
       if (!["ENOENT", "EBUSY"].includes(error.code)) throw error;
     }
-  }, "Browser did not publish a loopback debugging port", 20000);
+  }, "Browser did not publish a loopback debugging port", 45000);
   const origin = "http://127.0.0.1:" + port;
   const response = await fetch(origin + "/json/list", { signal: AbortSignal.timeout(5000) });
   assert.equal(response.status, 200);
@@ -161,16 +172,38 @@ try {
     }
   }
   console.log("RFC 8032 Ed25519 vectors 1-3 and modified messages passed in HTML and OpenSSL " + process.versions.openssl);
-  const { sample, rejected } = await evaluate("(" + exercisePage.toString() + ")()");
+  const { sample, reports, inputs, receipt } = await evaluate("(" + exercisePage.toString() + ")()");
   assert.equal(sample.verified, false);
   assert.equal(sample.signature_valid, true);
   assert.equal(sample.issuer_identity_verified, false);
   assert.equal(sample.verification_scope, "signature_matches_supplied_key");
-  assert.equal(rejected.verified, false);
-  assert.match(rejected.reason, /no JWKS key matches/i);
+  assert.equal(reports.verification.signature_valid, true);
+  assert.equal(reports.verification.issuer_identity_verified, false);
+  for (const name of ["missing", "ambiguous", "encryption", "signingOnly", "otherAlgorithm"]) {
+    assert.equal(reports[name].verified, false, name);
+    assert.equal(reports[name].signature_valid, false, name);
+    assert.equal(reports[name].issuer_identity_verified, false, name);
+  }
+  const receiptFile = join(directory, "test-receipt.json");
+  const keyFile = join(directory, "test-jwks.json");
+  const cli = fileURLToPath(new URL("../verify.py", import.meta.url));
+  const python = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
+  await writeFile(receiptFile, JSON.stringify(receipt));
+  for (const [name, keys] of Object.entries(inputs)) {
+    await writeFile(keyFile, JSON.stringify(keys));
+    const run = spawnSync(python, ["-I", "-B", cli, receiptFile, "--jwks", keyFile], {
+      encoding: "utf8", windowsHide: true, timeout: 15000,
+    });
+    if (run.error) throw run.error;
+    assert.equal(run.status, name === "verification" ? 2 : 1, name);
+    const result = JSON.parse(run.stdout);
+    for (const field of ["signature_valid", "issuer_identity_verified", "verified"]) {
+      assert.equal(result[field], reports[name][field], name + " " + field);
+    }
+  }
   assert.deepEqual(networkAttempts, []);
   console.log(JSON.stringify({ signature_valid: true, issuer_identity_verified: false,
-    verified: false, missing_key_rejected: true, app_network_attempts: 0 }));
+    verified: false, shared_key_policy_inputs: 6, app_network_attempts: 0 }));
 } finally {
   if (cdp?.socket.readyState === WebSocket.OPEN) {
     await cdp.send("Browser.close").catch(() => {});

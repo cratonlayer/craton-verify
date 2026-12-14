@@ -6,6 +6,8 @@
 
 ### v0.2.0 candidate
 
+- Apply the declared signature-verification purpose and unique key ID to standard JWKs in the standalone HTML verifier.
+
 - Accept a retained verification bundle in the offline CLI, including wrapped public JWK entries. Continue to accept a Receipt and pinned JWKS in two-file mode.
 - Verify the root-signed attestation binding the operational key to the issuer. Check its validity window against the signed Receipt's self-reported issue time for archival verification.
 - Report signature integrity and issuer binding separately. Exit 0 requires both. Exit 2 means a valid signature without an issuer attestation. Invalid signatures, malformed inputs and invalid attestations exit 1.

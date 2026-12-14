@@ -7,7 +7,7 @@ Use this kit to check a retained CRATON Boundary Receipt. A Receipt records the 
 | Tool | Input | Where the record goes | Result |
 | --- | --- | --- | --- |
 | `verify.py` | Retained verification bundle, or a Receipt and pinned public keys | Stays on the machine running Python | Checks signature integrity and reports whether the signing key is bound to the pinned CRATON root |
-| `verify.html` opened from disk | Receipt and a retained public JWKS with a matching Ed25519 key | Stays in the browser | Checks signature consistency with the supplied key. Issuer identity remains unverified |
+| `verify.html` opened from disk | Receipt and a standard public JWKS with exactly one matching Ed25519 verification key | Stays in the browser | Checks signature consistency with the supplied key. Issuer identity remains unverified |
 | [Hosted verifier](https://cratonlayer.com/verify) | Retained record or verification bundle | Selecting **Verify record** sends the input to CRATON's service | The server reports signature integrity and the available issuer binding |
 
 Use an offline tool when the record must stay within your institution. Use the hosted service only for material you may submit. This kit does not specify the hosted service's retention period.

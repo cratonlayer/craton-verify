@@ -374,16 +374,35 @@
       }
       throw new Error("receipt object not found");
     }
-    function publicKeyForKid(jwks, kid) {
-      for (const key of jwks.keys || []) {
-        if (key.kid === kid) {
-          if (key.kty !== "OKP" || key.crv !== "Ed25519") throw new Error("matching key is not an Ed25519 OKP key");
-          const publicKey = b64Decode(key.x);
-          if (publicKey.length !== 32) throw new Error("matching key does not contain a 32-byte Ed25519 public key");
-          return publicKey;
+    async function publicKeyForKid(jwks, kid) {
+      if (typeof kid !== "string" || !kid || !Array.isArray(jwks?.keys)) {
+        throw new Error("A receipt key ID and a JWKS keys array are required");
+      }
+      const matches = jwks.keys.filter(key => key && key.kid === kid);
+      if (!matches.length) throw new Error("no JWKS key matches receipt.kid");
+      if (matches.length !== 1) throw new Error("multiple JWKS keys match receipt.kid");
+      const key = matches[0];
+      if (key.kty !== "OKP" || key.crv !== "Ed25519" || typeof key.x !== "string" || "public_key_jwk" in key) {
+        throw new Error("Supply a standard Ed25519 public JWK for the two-input browser verifier");
+      }
+      if (("alg" in key && !["eddsa", "ed25519"].includes(String(key.alg).toLowerCase())) ||
+          ("sig_alg" in key && String(key.sig_alg).toLowerCase() !== "ed25519") ||
+          ("use" in key && key.use !== "sig") ||
+          ("key_ops" in key && (!Array.isArray(key.key_ops) || !key.key_ops.includes("verify")))) {
+        throw new Error("The supplied key is not designated for Ed25519 signature verification");
+      }
+      const raw = b64Decode(key.x);
+      if (raw.length !== 32) throw new Error("matching key does not contain a 32-byte Ed25519 public key");
+      if (key.public_key_b64 != null) {
+        const second = b64Decode(key.public_key_b64);
+        if (second.length !== raw.length || !raw.every((value, i) => value === second[i])) {
+          throw new Error("Conflicting public key representations");
         }
       }
-      throw new Error("no JWKS key matches receipt.kid " + JSON.stringify(kid));
+      if ("public_key_fingerprint_sha256" in key && key.public_key_fingerprint_sha256 !== await sha256Hex(raw)) {
+        throw new Error("Public key fingerprint mismatch");
+      }
+      return raw;
     }
     async function verifyEd25519(signature, message, publicKey) {
       if (signature.length !== 64 || publicKey.length !== 32) return false;
@@ -402,18 +421,20 @@
       const result = document.getElementById("result");
       const status = document.getElementById("status");
       status.textContent = "";
+      let signatureValid = false;
       try {
         const receiptDoc = JSON.parse(document.getElementById("receiptInput").value);
         const jwks = JSON.parse(document.getElementById("jwksInput").value);
         const receipt = extractReceipt(receiptDoc);
-        const sigAlg = String(receipt.sig_alg || "ed25519").toLowerCase();
+        const sigAlg = String("sig_alg" in receipt ? receipt.sig_alg : "ed25519").toLowerCase();
         if (sigAlg !== "ed25519") throw new Error("unsupported receipt signature algorithm " + JSON.stringify(receipt.sig_alg));
         const payloadBytes = b64Decode(receipt.payload_b64);
         const signature = b64Decode(receipt.signature);
-        const publicKey = publicKeyForKid(jwks, receipt.kid);
+        const publicKey = await publicKeyForKid(jwks, receipt.kid);
         const ok = await verifyEd25519(signature, payloadBytes, publicKey);
         if (!ok) throw new Error("signature verification failed");
-        const payloadText = new TextDecoder().decode(payloadBytes);
+        signatureValid = true;
+        const payloadText = new TextDecoder("utf-8", { fatal: true }).decode(payloadBytes);
         const payload = JSON.parse(payloadText);
         if (payload.protocol !== "craton.receipt.protocol.v1") throw new Error("verified payload is not craton.receipt.protocol.v1");
         const report = {
@@ -441,7 +462,7 @@
         pill.className = "status bad";
         pill.textContent = "Not verified";
         status.appendChild(pill);
-        result.textContent = JSON.stringify({ verified: false, reason: String(err.message || err) }, null, 2);
+        result.textContent = JSON.stringify({ verified: false, signature_valid: signatureValid, issuer_identity_verified: false, reason: String(err.message || err) }, null, 2);
       }
     }
     function loadSample() {
