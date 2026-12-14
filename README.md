@@ -14,7 +14,7 @@ Use an offline tool when the record must stay within your institution. Use the h
 
 ## Check a retained bundle
 
-Use the copy of the verifier approved by your institution. Record its version or commit with your result. The command uses Python's standard library.
+For tagged versions and fixed download assets, see [GitHub Releases](https://github.com/cratonlayer/craton-verify/releases). Check the downloaded kit against the SHA-256 published for that exact asset. Use the copy of the verifier approved by your institution. Record its version or commit with your result. The command uses Python's standard library.
 
 ```sh
 python verify.py path/to/craton_verification_bundle.json
@@ -24,7 +24,7 @@ The CLI verifies the Ed25519 signature over the exact decoded `receipt.payload_b
 
 ### Interpret the result
 
-The following contract applies to the v0.2.0 candidate on this branch.
+The following contract applies to this revision of the v0.2.0 CLI.
 
 | Exit | Meaning | What an automated caller can conclude |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ python verify.py path/to/receipt.json --jwks path/to/pinned-public-key.jwks.json
 python verify.py examples/sample_receipt.json --jwks keys/public_key.jwks.json
 ```
 
-The included sample has a public test key and no issuer attestation. Expect `signature_valid: true`, `issuer_identity_verified: false`, `verified: false` and exit `2` with this candidate. For the offline browser check, open `verify.html`, select **Load sample**, then **Verify receipt**. Expect **Signature valid / issuer unanchored**.
+The included sample has a public test key and no issuer attestation. Expect `signature_valid: true`, `issuer_identity_verified: false`, `verified: false` and exit `2` with this revision. For the offline browser check, open `verify.html`, select **Load sample**, then **Verify receipt**. Expect **Signature valid / issuer unanchored**.
 
 Retain the public verification material delivered with each record. The [published JWKS](https://cratonlayer.com/protocol/v1/jwks.json) shows the keys served at retrieval time. It cannot establish which keys were retained earlier.
 

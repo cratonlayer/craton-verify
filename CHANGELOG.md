@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+Published tags, dates and download assets are listed on [GitHub Releases](https://github.com/cratonlayer/craton-verify/releases).
+
+## v0.2.0
 
 - Test Ed25519 against RFC 8032 section 7.1 (vectors 1-3) in the CLI and standalone browser and cross-check with Node.js OpenSSL. Private vulnerability reporting is available on GitHub.
-
-### v0.2.0 candidate
 
 - Apply the declared signature-verification purpose and unique key ID to standard JWKs in the standalone HTML verifier.
 
