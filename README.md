@@ -10,6 +10,8 @@ Verification runs locally without a CRATON account, network callback, package in
 
 It does not independently establish underlying business truth, completeness of evidence, physical execution, legal or organisational authority, or independent trusted time.
 
+**Version notice for automation.** In the published `v0.1.0`, `verified: true` means the signature matches the supplied key. Issuer identity is unchecked. The bundle-capable CLI on this development revision can exit `0` even when `verified` is false. To require issuer verification, pin a bundle-capable revision and require explicit JSON values of `true` for `verified`, `signature_valid` and `issuer_identity_verified`.
+
 ## Verification inputs
 
 The recommended input is the verification bundle retained with the signed boundary record. A legacy two-file mode remains available for a retained record and its pinned public key bundle.
@@ -47,7 +49,7 @@ Verify the included test fixture:
 python verify.py examples/sample_receipt.json --jwks keys/public_key.jwks.json
 ```
 
-For a current verification bundle, `verified: true` means that both signature integrity and issuer/key binding were established against the applicable retained trust material. A legacy input can return `signature_valid: true` while `issuer_identity_verified` and `verified` remain false. Failed verification exits non-zero.
+For a current verification bundle, `verified: true` means that both signature integrity and issuer/key binding were established against the applicable retained trust material. A legacy input can return `signature_valid: true` while `issuer_identity_verified` and `verified` remain false.
 
 ## Browser usage
 
