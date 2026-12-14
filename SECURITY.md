@@ -1,50 +1,19 @@
-# Security Policy
+# Security policy
+
+## Report a verifier issue privately
+
+The CRATON Founder receives and coordinates private security reports. Use GitHub's [private vulnerability reporting form](https://github.com/cratonlayer/craton-verify/security/advisories/new) for this repository. Include the affected version and a minimal synthetic example where possible.
+
+If the GitHub channel is unavailable, use the company email published on the [official CRATON website](https://cratonlayer.com/) to request a private security handoff. Send only the repository name, affected version and a request for a secure reply until the recipient and transfer method are confirmed. Keep customer records, credentials and private keys in their approved custody. Avoid posting confidential reports in public issues or submitting them to the hosted Receipt verifier.
+
+This project has no published response-time commitment or designated backup coordinator.
 
 ## Scope
 
-This repository contains the standalone offline verifier for retained CRATON signed boundary records.
+This repository contains the offline CLI, standalone HTML verifier, synthetic fixtures and related instructions. Reports concerning false acceptance, false rejection, trust reporting and local data handling are in scope. The hosted verifier processes submitted material on CRATON's servers and has a separate operational boundary.
 
-In scope:
+## Verification and disclosure limits
 
-- verification behaviour in `verify.py` and `verify.html`;
-- test-only signed-record and public-key fixtures; and
-- documentation that affects safe verifier use.
+The offline tools verify the signature before presenting signed content. The CLI can also bind the operational signing key to its pinned CRATON public root. The validity window uses the issuer's signed time claim. A valid signature with a supplied key alone leaves issuer identity unverified.
 
-Out of scope:
-
-- CRATON production runtime services;
-- signing private keys;
-- customer data or customer configuration;
-- billing, activation, deployment, or credential-provisioning flows; and
-- issuer-side record construction or production integration mechanics.
-
-## Reporting
-
-Please report suspected verifier security issues privately to the CRATON maintainers before public disclosure.
-
-Include:
-
-- the affected file and version or commit SHA;
-- a minimal test-only record and public-key example when possible;
-- expected and observed behaviour; and
-- whether the issue affects false positives, false negatives, or local data handling.
-
-## Independent-verification boundary
-
-The verifier must remain independently auditable:
-
-- no network calls during verification;
-- no third-party runtime dependency;
-- no production secrets or customer data;
-- signature validation before signed content is treated as trusted; and
-- no production write, callback, or service dependency.
-
-Current retained verification bundles may include public trust material that binds the signing key to CRATON. The command-line verifier validates that material against its pinned public trust anchor and reports issuer/key binding separately from signature integrity.
-
-Legacy records without applicable retained trust material remain signature-checkable against the supplied public key. That result confirms internal signature consistency only; it does not establish that the supplied key was issued by CRATON.
-
-The public trust material needed for verification is included in the verifier or retained bundle. No private trust-anchor material is stored in this repository or required for verification.
-
-## Proof limits
-
-A successful result establishes the cryptographic properties stated in the report. It does not independently establish business truth, evidence completeness, physical execution, legal or organisational authority, or independent trusted time.
+The kit requires public verification material only. Test trust material belongs in tests. Public reports should describe the verification contract and preserve customer confidentiality, private signing material and internal production details. Verification does not independently establish business facts, legal authority, evidence completeness, physical execution or trusted time.

@@ -1,0 +1,94 @@
+{
+  "notice": "Synthetic, public-only interoperability vectors. The test root is trusted only inside the unit tests.",
+  "test_root": {
+    "root_key_id": "offline-test-root",
+    "public_key_b64": "pxLoTX4r6hHOQnGCUnp0CFnhHNgfdVL8UBpgmUXuUrc=",
+    "public_key_fingerprint_sha256": "0a1d628f74697d2dba3a0933bf79a85c30cb46fc5eaaee72379939afa36ce70e",
+    "sig_alg": "ed25519"
+  },
+  "bundle": {
+    "object": "craton.receipt.verification_bundle",
+    "receipt": {
+      "kid": "offline-test-op",
+      "sig_alg": "ed25519",
+      "payload_b64": "eyJmaXh0dXJlIjoib2ZmbGluZS1jbGktdW5pdC10ZXN0IiwiaXNzdWVkX2F0IjoiMjAyNC0wNi0wMVQxMjozMDowMFoiLCJwcm90b2NvbCI6ImNyYXRvbi5yZWNlaXB0LnByb3RvY29sLnYxIn0=",
+      "signature": "+jXhngoCY/hBvUqiSl+6P9ufUmf0ejpdqj85GJrxqTsPW3O1V2unztM9p3ea1xup9tfb+xkaNT0RkJq3DDYzCw=="
+    },
+    "key_bundle": {
+      "keys": [
+        {
+          "kid": "offline-test-op",
+          "kty": "OKP",
+          "crv": "Ed25519",
+          "alg": "EdDSA",
+          "use": "sig",
+          "x": "OfgtYJwNAZZF-vuDWK8l9lpDMkLtMGF3cT6BXh8ajoU"
+        }
+      ]
+    },
+    "attestation": {
+      "object": "craton.receipt.operational_key_attestation.v1",
+      "root_key_id": "offline-test-root",
+      "root_public_key_fingerprint_sha256": "0a1d628f74697d2dba3a0933bf79a85c30cb46fc5eaaee72379939afa36ce70e",
+      "signature": "xXGDnWaVfCc0vWxVVOP6nQUbwIEIyQnYoNAhM43PqHXqPZnGU0pq/LpNjQ6WrWtZDnwG0rRvIoR+dq1YlcjwBQ==",
+      "payload_b64": "eyJub3RfYWZ0ZXIiOiIyMDI0LTEyLTMxVDAwOjAwOjAwWiIsIm5vdF9iZWZvcmUiOiIyMDI0LTAxLTAxVDAwOjAwOjAwWiIsIm9iamVjdCI6ImNyYXRvbi5yZWNlaXB0Lm9wZXJhdGlvbmFsX2tleV9hdHRlc3RhdGlvbl9wYXlsb2FkLnYxIiwicHJvdG9jb2wiOiJjcmF0b24ucmVjZWlwdC5wcm90b2NvbC52MSIsInJvb3Rfa2V5X2lkIjoib2ZmbGluZS10ZXN0LXJvb3QiLCJyb290X3B1YmxpY19rZXlfZmluZ2VycHJpbnRfc2hhMjU2IjoiMGExZDYyOGY3NDY5N2QyZGJhM2EwOTMzYmY3OWE4NWMzMGNiNDZmYzVlYWFlZTcyMzc5OTM5YWZhMzZjZTcwZSIsInN1YmplY3QiOnsiYWxsb3dlZF91c2UiOiJyZWNlaXB0X3NpZ25pbmciLCJraWQiOiJvZmZsaW5lLXRlc3Qtb3AiLCJwdWJsaWNfa2V5X2I2NCI6Ik9mZ3RZSndOQVpaRit2dURXSzhsOWxwRE1rTHRNR0YzY1Q2QlhoOGFqb1U9IiwicHVibGljX2tleV9maW5nZXJwcmludF9zaGEyNTYiOiI5MGVmMGFhZDllNmJjNTUxZTg1ZjI5NzZkZDY2ZTJiNmY3MTEzYTk0MjQ4OTVkZmUzNDZiNmU5MmMyMWVhMTVhIiwic2lnX2FsZyI6ImVkMjU1MTkifX0="
+    }
+  },
+  "other_operational_attestation": {
+    "object": "craton.receipt.operational_key_attestation.v1",
+    "root_key_id": "offline-test-root",
+    "root_public_key_fingerprint_sha256": "0a1d628f74697d2dba3a0933bf79a85c30cb46fc5eaaee72379939afa36ce70e",
+    "signature": "3GVWQd2a8QMIaT/qs4DIlbudv4Y4S092J1lKrwFv9YQW6l8RJmmQ30apN4arMSFaxqcbxeYrJk0h3yVV2s49Ag==",
+    "payload_b64": "eyJub3RfYWZ0ZXIiOiIyMDI0LTEyLTMxVDAwOjAwOjAwWiIsIm5vdF9iZWZvcmUiOiIyMDI0LTAxLTAxVDAwOjAwOjAwWiIsIm9iamVjdCI6ImNyYXRvbi5yZWNlaXB0Lm9wZXJhdGlvbmFsX2tleV9hdHRlc3RhdGlvbl9wYXlsb2FkLnYxIiwicHJvdG9jb2wiOiJjcmF0b24ucmVjZWlwdC5wcm90b2NvbC52MSIsInJvb3Rfa2V5X2lkIjoib2ZmbGluZS10ZXN0LXJvb3QiLCJyb290X3B1YmxpY19rZXlfZmluZ2VycHJpbnRfc2hhMjU2IjoiMGExZDYyOGY3NDY5N2QyZGJhM2EwOTMzYmY3OWE4NWMzMGNiNDZmYzVlYWFlZTcyMzc5OTM5YWZhMzZjZTcwZSIsInN1YmplY3QiOnsiYWxsb3dlZF91c2UiOiJyZWNlaXB0X3NpZ25pbmciLCJraWQiOiJvZmZsaW5lLXRlc3Qtb3AiLCJwdWJsaWNfa2V5X2I2NCI6ImZYcE0rQkhuWkJkbTMyL3llSmNvSURSVEdWcVJ1WHhZY052THZVcVFDZVE9IiwicHVibGljX2tleV9maW5nZXJwcmludF9zaGEyNTYiOiJkZGFjYTFjYjgzOWY1ZjMyZGRjMWQxZjZkYWUwN2E0ZDk4OTViYjNiMGY0M2YwOGVlYzBlZWFjOGNjNWZmYjRjIiwic2lnX2FsZyI6ImVkMjU1MTkifX0="
+  },
+  "receipt_cases": {
+    "early": {
+      "kid": "offline-test-op",
+      "sig_alg": "ed25519",
+      "payload_b64": "eyJmaXh0dXJlIjoib2ZmbGluZS1jbGktdW5pdC10ZXN0IiwiaXNzdWVkX2F0IjoiMjAyMy0xMi0zMVQyMzo1OTo1OVoiLCJwcm90b2NvbCI6ImNyYXRvbi5yZWNlaXB0LnByb3RvY29sLnYxIn0=",
+      "signature": "Sh1G69ElQDTM+fzlUMqHzd1KrCphf8dgpRJp9RD4DUh9Ij/FSoMQ8N7bmuGgeR9D0z2ipHTSJgtJPDaizM96DQ=="
+    },
+    "late": {
+      "kid": "offline-test-op",
+      "sig_alg": "ed25519",
+      "payload_b64": "eyJmaXh0dXJlIjoib2ZmbGluZS1jbGktdW5pdC10ZXN0IiwiaXNzdWVkX2F0IjoiMjAyNS0wMS0wMVQwMDowMDowMFoiLCJwcm90b2NvbCI6ImNyYXRvbi5yZWNlaXB0LnByb3RvY29sLnYxIn0=",
+      "signature": "N4EiI8CGZcetQ1s/dBJV1Tl7q0y5MLwZeyiUBW8qYzW8N6rDe0uLzEcDHv7lfsG5c5tNNsY3CrnfMP5I/lm3Dg=="
+    },
+    "first": {
+      "kid": "offline-test-op",
+      "sig_alg": "ed25519",
+      "payload_b64": "eyJmaXh0dXJlIjoib2ZmbGluZS1jbGktdW5pdC10ZXN0IiwiaXNzdWVkX2F0IjoiMjAyNC0wMS0wMVQwMDowMDowMFoiLCJwcm90b2NvbCI6ImNyYXRvbi5yZWNlaXB0LnByb3RvY29sLnYxIn0=",
+      "signature": "0PajtyfOmrD67xnG22ib5ECA9vs7TSQSmf89F+305rvwqM1YHDBscCZdpyIOPjjjIu6jsxV6gvQDHXhSIlfxBg=="
+    },
+    "last": {
+      "kid": "offline-test-op",
+      "sig_alg": "ed25519",
+      "payload_b64": "eyJmaXh0dXJlIjoib2ZmbGluZS1jbGktdW5pdC10ZXN0IiwiaXNzdWVkX2F0IjoiMjAyNC0xMi0zMVQwMDowMDowMFoiLCJwcm90b2NvbCI6ImNyYXRvbi5yZWNlaXB0LnByb3RvY29sLnYxIn0=",
+      "signature": "1kap6jV/KBBhi5lcMS4DGuTG25mLMCd7LfUT3DnLCigXL2OT1RQoEHCOPuWge2r+SJkDilGrExmc6VeuR2NxBQ=="
+    },
+    "missing_time": {
+      "kid": "offline-test-op",
+      "sig_alg": "ed25519",
+      "payload_b64": "eyJmaXh0dXJlIjoib2ZmbGluZS1jbGktdW5pdC10ZXN0IiwicHJvdG9jb2wiOiJjcmF0b24ucmVjZWlwdC5wcm90b2NvbC52MSJ9",
+      "signature": "2QMkpsp4wCXVEv+8uPJr0Teq4MVw3Xme120cA7msUn5pfzh7E6jbUAga0VHMCvZqkJAVL4b1nTzlFg76YCK6CA=="
+    },
+    "bad_time": {
+      "kid": "offline-test-op",
+      "sig_alg": "ed25519",
+      "payload_b64": "eyJmaXh0dXJlIjoib2ZmbGluZS1jbGktdW5pdC10ZXN0IiwiaXNzdWVkX2F0Ijoibm90LWEtdGltZSIsInByb3RvY29sIjoiY3JhdG9uLnJlY2VpcHQucHJvdG9jb2wudjEifQ==",
+      "signature": "8UVk9SG7OgCZPEat5rotAzfa1R8OW9z4lXZjjnh/3fAvTkpu0qYjgj7LnEER53BxX3MnridpWbn2XibaG6kpAw=="
+    },
+    "wrong_protocol": {
+      "kid": "offline-test-op",
+      "sig_alg": "ed25519",
+      "payload_b64": "eyJmaXh0dXJlIjoib2ZmbGluZS1jbGktdW5pdC10ZXN0IiwicHJvdG9jb2wiOiJ1bnN1cHBvcnRlZC50ZXN0In0=",
+      "signature": "8y/Yjg0oEwz+/JjSD5GsoK+AKI0oQ9pw/vYuffTRHN3R1fL7X8oh0mHlAfQw01zaQpD632wPhsZJb57MJIQCDQ=="
+    },
+    "not_json": {
+      "kid": "offline-test-op",
+      "sig_alg": "ed25519",
+      "payload_b64": "bm90IGEgSlNPTiBkb2N1bWVudA==",
+      "signature": "mU81ffBQlVMCds9mj/wSYqH5e0q4LSKy+nkvA19BD05BqMs/069UHul1CS6adkVkZR4a/A8whGAjhGtiSCnyDQ=="
+    }
+  }
+}

@@ -1,74 +1,54 @@
 # CRATON Offline Verifier
 
-Standalone offline verifier for retained CRATON signed boundary records.
+Use this kit to check a retained CRATON Boundary Receipt. A Receipt records the responsibility and conditions declared at a supported point before execution. An institution retains control of its policy, authorization and execution.
 
-Verification runs locally without a CRATON account, network callback, package installation, or production-service dependency. The verifier is intended to establish:
+## Choose a verifier
 
-- cryptographic integrity;
-- issuer/key binding when applicable retained trust material is present; and
-- validity of the retained public verification material used for the check.
+| Tool | Input | Where the record goes | Result |
+| --- | --- | --- | --- |
+| `verify.py` | Retained verification bundle, or a Receipt and pinned public keys | Stays on the machine running Python | Checks signature integrity and reports whether the signing key is bound to the pinned CRATON root |
+| `verify.html` opened from disk | Receipt and a retained public JWKS with a matching Ed25519 key | Stays in the browser | Checks signature consistency with the supplied key. Issuer identity remains unverified |
+| [Hosted verifier](https://cratonlayer.com/verify) | Retained record or verification bundle | Selecting **Verify record** sends the input to CRATON's service | The server reports signature integrity and the available issuer binding |
 
-It does not independently establish underlying business truth, completeness of evidence, physical execution, legal or organisational authority, or independent trusted time.
+Use an offline tool when the record must stay within your institution. Use the hosted service only for material you may submit. This kit does not specify the hosted service's retention period.
 
-**Version notice for automation.** In the published `v0.1.0`, `verified: true` means the signature matches the supplied key. Issuer identity is unchecked. The bundle-capable CLI on this development revision can exit `0` even when `verified` is false. To require issuer verification, pin a bundle-capable revision and require explicit JSON values of `true` for `verified`, `signature_valid` and `issuer_identity_verified`.
+## Check a retained bundle
 
-## Verification inputs
+Use the copy of the verifier approved by your institution. Record its version or commit with your result. The command uses Python's standard library.
 
-The recommended input is the verification bundle retained with the signed boundary record. A legacy two-file mode remains available for a retained record and its pinned public key bundle.
-
-Keep the record and its verification material together. A public key fetched later can show what is published at that later time; it is not evidence of what was retained with the original record.
-
-The public protocol version, signature algorithm, and verification fields present in a retained record are interoperability metadata. They do not describe how CRATON constructs production requests, boundary decisions, acknowledgements, or execution confirmations.
-
-## Files
-
-- `verify.py` — command-line verifier using only the Python standard library.
-- `verify.html` — standalone browser verifier with no external dependencies.
-- `examples/sample_receipt.json` — disclosure-safe signed test fixture.
-- `keys/public_key.jwks.json` — test-only public key material for the fixture.
-
-The sample files are not production records or production keys.
-
-## Command-line usage
-
-Verify a retained verification bundle:
-
-```bash
+```sh
 python verify.py path/to/craton_verification_bundle.json
 ```
 
-Verify a legacy retained record with its pinned public key bundle:
+The CLI verifies the Ed25519 signature over the exact decoded `receipt.payload_b64` bytes and checks the signed protocol `craton.receipt.protocol.v1`. A bundle contains a Receipt and a public key bundle. Issuer binding also requires a valid root-signed attestation for the matching operational key and its Receipt-signing use. The verifier evaluates the attestation's validity window at the `issued_at` in the signed Receipt. The issuer supplies that time. If you also pass an explicit pinned JWKS with the bundle, its matching public key must agree with the retained key.
 
-```bash
+### Interpret the result
+
+The following contract applies to the v0.2.0 candidate on this branch.
+
+| Exit | Meaning | What an automated caller can conclude |
+| --- | --- | --- |
+| `0` | `verified: true` | Both `signature_valid` and `issuer_identity_verified` are true |
+| `2` | A valid signature with no issuer attestation | Integrity is established against the supplied key. An issuer-verification requirement remains open |
+| `1` | Verification failed, including malformed input, an invalid signature or invalid trust material | Inspect the report. A signature can be valid even when its attestation is rejected |
+
+An absent attestation and an explicitly empty, expired or invalid attestation have different outcomes. Only absence qualifies for exit `2` after a valid signature. Require exit `0` and an explicit JSON `verified: true` for issuer-verified acceptance. Preserve the inputs and outcome together. The CLI can print the signed payload to standard output. Apply the record's handling rules to logs and reports as well.
+
+**Version compatibility.** The published `v0.1.0` requires `--jwks` and its `verified: true` establishes signature consistency only. Earlier development builds with bundle support could return exit `0` with `verified: false`. Keep historical reports associated with the generating version.
+
+## Check a legacy Receipt or try the sample
+
+```sh
 python verify.py path/to/receipt.json --jwks path/to/pinned-public-key.jwks.json
-```
-
-Verify the included test fixture:
-
-```bash
 python verify.py examples/sample_receipt.json --jwks keys/public_key.jwks.json
 ```
 
-For a current verification bundle, `verified: true` means that both signature integrity and issuer/key binding were established against the applicable retained trust material. A legacy input can return `signature_valid: true` while `issuer_identity_verified` and `verified` remain false.
+The included sample has a public test key and no issuer attestation. Expect `signature_valid: true`, `issuer_identity_verified: false`, `verified: false` and exit `2` with this candidate. For the offline browser check, open `verify.html`, select **Load sample**, then **Verify receipt**. Expect **Signature valid / issuer unanchored**.
 
-## Browser usage
+Retain the public verification material delivered with each record. The [published JWKS](https://cratonlayer.com/protocol/v1/jwks.json) shows the keys served at retrieval time. It cannot establish which keys were retained earlier.
 
-Open `verify.html` directly from disk, paste the retained signed record and its pinned public JWKS material, then select **Verify receipt**.
+## What the evidence establishes
 
-The browser page is deliberately limited to the legacy two-input check. It establishes signature consistency with the supplied public key but does not establish issuer identity. Use the command-line verifier with a current retained verification bundle when issuer/key binding is required.
+Signature integrity binds the signed bytes to a key. A verified issuer attestation binds that key to the trust root pinned in this verifier. Neither check independently establishes the truth or completeness of supplied facts, organizational or legal authority, actual execution, or an independent trusted timestamp. The offline verifier is one verification resource within CRATON's pre-execution responsibility infrastructure.
 
-## Public verification resources
-
-- Online verifier: <https://cratonlayer.com/verify>
-- Current public verification keys: <https://cratonlayer.com/protocol/v1/jwks.json>
-
-These resources support verification. They are not a production integration specification.
-
-## Security boundary
-
-- Verification performs no network calls and sends no record data anywhere.
-- Signed content is not displayed as trusted until its signature has been checked.
-- Unsupported algorithms and malformed verification material are rejected.
-- The repository contains no signing private keys, customer data, production credentials, runtime configuration, server code, or production integration recipe.
-
-See [SECURITY.md](SECURITY.md) for reporting and trust-boundary details.
+See [SECURITY.md](SECURITY.md) for reporting and [CHANGELOG.md](CHANGELOG.md) for version history.

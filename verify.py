@@ -120,7 +120,9 @@ def verify_ed25519(signature: bytes, message: bytes, public_key: bytes) -> bool:
 
 
 def b64_decode(value: str) -> bytes:
-    compact = "".join(str(value).split()).replace("-", "+").replace("_", "/")
+    if not isinstance(value, str):
+        raise ValueError("base64 input must be a string")
+    compact = "".join(value.split()).replace("-", "+").replace("_", "/")
     compact += "=" * ((4 - len(compact) % 4) % 4)
     return base64.b64decode(compact, validate=True)
 
@@ -157,24 +159,42 @@ def extract_receipt(document: Any) -> dict[str, Any]:
 
 
 def public_key_bytes_from_key_entry(key: dict[str, Any], kid: str) -> bytes:
-    jwk = key.get("public_key_jwk") if isinstance(key.get("public_key_jwk"), dict) else key
-    public_key_b64 = key.get("public_key_b64")
-    if public_key_b64:
-        public_key = b64_decode(public_key_b64)
-    else:
+    jwk = key.get("public_key_jwk", key)
+    if not isinstance(jwk, dict) or jwk.get("kid", kid) != kid:
+        raise ValueError(f"invalid public JWK for {kid!r}")
+    for metadata in (key,) if jwk is key else (key, jwk):
+        if metadata.get("kty", "OKP") != "OKP" or metadata.get("crv", "Ed25519") != "Ed25519":
+            raise ValueError(f"key {kid!r} is not an Ed25519 OKP key")
+        if (str(metadata.get("alg", "EdDSA")).lower() not in {"eddsa", "ed25519"}
+                or str(metadata.get("sig_alg", "ed25519")).lower() != "ed25519"):
+            raise ValueError(f"key {kid!r} declares an incompatible signature algorithm")
+        ops = metadata.get("key_ops", ["verify"])
+        if metadata.get("use", "sig") != "sig" or not isinstance(ops, list) or "verify" not in ops:
+            raise ValueError(f"key {kid!r} is not designated for signature verification")
+    encoded = key.get("public_key_b64")
+    raw = b64_decode(encoded) if encoded is not None else None
+    if "public_key_jwk" in key or "x" in jwk or raw is None:
         if jwk.get("kty") != "OKP" or jwk.get("crv") != "Ed25519":
             raise ValueError(f"key {kid!r} is not an Ed25519 OKP key")
-        public_key = b64_decode(jwk["x"])
-    if len(public_key) != 32:
+        jwk_bytes = b64_decode(jwk["x"])
+        if raw is not None and raw != jwk_bytes:
+            raise ValueError(f"conflicting public key representations for {kid!r}")
+        raw = jwk_bytes
+    if len(raw) != 32:
         raise ValueError(f"key {kid!r} does not contain a 32-byte Ed25519 public key")
-    return public_key
+    if "public_key_fingerprint_sha256" in key and key["public_key_fingerprint_sha256"] != sha256_hex(raw):
+        raise ValueError(f"key fingerprint mismatch for {kid!r}")
+    return raw
 
 
 def select_public_key_entry(jwks: dict[str, Any], kid: str) -> tuple[dict[str, Any], bytes]:
-    for key in jwks.get("keys", []):
-        if isinstance(key, dict) and key.get("kid") == kid:
-            return key, public_key_bytes_from_key_entry(key, kid)
-    raise ValueError(f"no key bundle entry matches receipt.kid {kid!r}")
+    entries = jwks.get("keys") if isinstance(jwks, dict) else None
+    if not isinstance(entries, list):
+        raise ValueError("public key bundle must contain a keys array")
+    matches = [key for key in entries if isinstance(key, dict) and key.get("kid") == kid]
+    if len(matches) != 1:
+        raise ValueError(f"expected exactly one public key matching receipt.kid {kid!r}")
+    return matches[0], public_key_bytes_from_key_entry(matches[0], kid)
 
 
 def select_public_key(jwks: dict[str, Any], kid: str) -> bytes:
@@ -184,8 +204,14 @@ def select_public_key(jwks: dict[str, Any], kid: str) -> bytes:
 def attestation_from_document(document: Any) -> dict[str, Any] | None:
     if not isinstance(document, dict):
         return None
-    attestation = document.get("attestation") or document.get("operational_key_attestation")
-    return attestation if isinstance(attestation, dict) else None
+    values = [document[name] for name in ("attestation", "operational_key_attestation") if name in document]
+    if not values:
+        return None
+    if not isinstance(values[0], dict) or not values[0]:
+        raise ValueError("malformed_operational_key_attestation")
+    if len(values) == 2 and values[0] != values[1]:
+        raise ValueError("conflicting_operational_key_attestations")
+    return values[0]
 
 
 def missing_attestation_report() -> dict[str, Any]:
@@ -218,11 +244,13 @@ def verify_operational_key_attestation(
     receipt_claimed_issued_at: datetime | None = None,
     receipt_claimed_issued_at_raw: str = "",
 ) -> dict[str, Any]:
-    if not attestation:
+    if attestation is None:
         return missing_attestation_report()
     try:
         if attestation.get("object") != ATTESTATION_OBJECT:
             return invalid_attestation_report("unsupported_attestation_object")
+        if str(attestation.get("sig_alg", "ed25519")).lower() != "ed25519":
+            return invalid_attestation_report("unsupported_attestation_signature_algorithm")
         root_key_id = str(attestation.get("root_key_id") or "").strip()
         anchor = CRATON_ROOT_TRUST_ANCHORS.get(root_key_id)
         if not anchor:
@@ -285,20 +313,24 @@ def verify_operational_key_attestation(
         return invalid_attestation_report(str(exc))
 
 
-def resolve_verification_inputs(receipt_document: Any, jwks_document: dict[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Any], str, dict[str, Any] | None]:
+def resolve_verification_inputs(receipt_document: Any, jwks_document: dict[str, Any] | None = None) -> tuple[dict[str, Any], dict[str, Any], str]:
     if isinstance(receipt_document, dict) and receipt_document.get("object") == "craton.receipt.verification_bundle":
         receipt = receipt_document.get("receipt")
         key_bundle = receipt_document.get("key_bundle")
         if not isinstance(receipt, dict) or not isinstance(key_bundle, dict):
             raise ValueError("verification bundle must include receipt and key_bundle objects")
-        return receipt, key_bundle, "verification_bundle", attestation_from_document(receipt_document)
+        return receipt, key_bundle, "verification_bundle"
     if jwks_document is None:
         raise ValueError("non-bundle receipt input requires --jwks with the pinned public key bundle")
-    return extract_receipt(receipt_document), jwks_document, "jwks_argument", attestation_from_document(receipt_document)
+    return extract_receipt(receipt_document), jwks_document, "jwks_argument"
+
+
+class InvalidSignedPayload(ValueError):
+    """The signature was valid but the signed bytes are not a supported receipt."""
 
 
 def verify_receipt(receipt_document: Any, jwks_document: dict[str, Any] | None = None) -> dict[str, Any]:
-    receipt, key_document, key_source, attestation = resolve_verification_inputs(receipt_document, jwks_document)
+    receipt, key_document, key_source = resolve_verification_inputs(receipt_document, jwks_document)
     payload_b64 = receipt.get("payload_b64")
     signature_b64 = receipt.get("signature")
     kid = receipt.get("kid")
@@ -310,7 +342,12 @@ def verify_receipt(receipt_document: Any, jwks_document: dict[str, Any] | None =
 
     payload_bytes = b64_decode(payload_b64)
     signature = b64_decode(signature_b64)
-    _, public_key = select_public_key_entry(key_document, str(kid))
+    if not isinstance(kid, str):
+        raise ValueError("receipt.kid must be a string")
+    public_key = select_public_key(key_document, kid)
+    if key_source == "verification_bundle" and jwks_document is not None:
+        if select_public_key(jwks_document, kid) != public_key:
+            raise ValueError("explicit pinned key differs from retained bundle key")
     signature_valid = verify_ed25519(signature, payload_bytes, public_key)
     if not signature_valid:
         raise ValueError("signature verification failed")
@@ -318,25 +355,19 @@ def verify_receipt(receipt_document: Any, jwks_document: dict[str, Any] | None =
     try:
         signed_payload = json.loads(payload_bytes.decode("utf-8"))
     except Exception as exc:
-        raise ValueError(f"verified payload is not valid UTF-8 JSON: {exc}") from exc
-    if signed_payload.get("protocol") != RECEIPT_PROTOCOL:
-        raise ValueError("verified payload is not craton.receipt.protocol.v1")
+        raise InvalidSignedPayload(f"verified payload is not valid UTF-8 JSON: {exc}") from exc
+    if not isinstance(signed_payload, dict) or signed_payload.get("protocol") != RECEIPT_PROTOCOL:
+        raise InvalidSignedPayload("verified payload is not craton.receipt.protocol.v1")
 
     receipt_issued_at_raw = str(signed_payload.get("issued_at") or "").strip()
-    receipt_issued_at = None
-    if attestation:
-        try:
-            receipt_issued_at = claimed_receipt_issued_at(signed_payload)
-        except Exception as exc:
-            raise ValueError(f"verified payload is missing a valid self-reported issued_at timestamp: {exc}") from exc
-
-    attestation_report = verify_operational_key_attestation(
-        attestation,
-        str(kid),
-        public_key,
-        receipt_issued_at,
-        receipt_issued_at_raw,
-    )
+    try:
+        attestation = attestation_from_document(receipt_document)
+        issued_at = claimed_receipt_issued_at(signed_payload) if attestation is not None else None
+        attestation_report = verify_operational_key_attestation(
+            attestation, str(kid), public_key, issued_at, receipt_issued_at_raw,
+        )
+    except ValueError as exc:
+        attestation_report = invalid_attestation_report(str(exc))
     issuer_identity_verified = bool(attestation_report.get("issuer_identity_verified"))
 
     return {
@@ -357,21 +388,32 @@ def load_json(path: str) -> Any:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+class VerifierArgumentParser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        raise ValueError(message)
+
+
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="Verify a Craton receipt offline.")
+    parser = VerifierArgumentParser(description="Verify a Craton receipt offline.")
     parser.add_argument("receipt", help="Path to verification bundle, receipt JSON, or full boundary response JSON")
     parser.add_argument("--jwks", help="Path to pinned JWKS public key bundle for legacy two-file verification")
-    args = parser.parse_args(argv)
 
     try:
+        args = parser.parse_args(argv)
         jwks_document = load_json(args.jwks) if args.jwks else None
+        if args.jwks and not isinstance(jwks_document, dict):
+            raise ValueError("explicit pinned key bundle must be an object")
         report = verify_receipt(load_json(args.receipt), jwks_document)
         print(json.dumps(report, indent=2, sort_keys=True))
-        return 0
+        if report["verified"] is True:
+            return 0
+        if report["signature_valid"] is True and report["attestation_status"] == "missing":
+            return 2
+        return 1
     except Exception as exc:
         print(json.dumps({
             "verified": False,
-            "signature_valid": False,
+            "signature_valid": isinstance(exc, InvalidSignedPayload),
             "issuer_identity_verified": False,
             "trust_anchor": "verification_failed_before_trust_anchor",
             "reason": str(exc),
